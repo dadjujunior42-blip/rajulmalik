@@ -1,6 +1,8 @@
 name: Build appli Android (signée)
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,9 +26,8 @@ jobs:
       - run: npm install
       - run: npm run web
       - run: npx cap add android
-      - name: Icône (si resources/icon.png existe)
-        run: |
-          if [ -f resources/icon.png ]; then npx --yes @capacitor/assets generate --android; else echo "Pas d'icône perso, icône par défaut"; fi
+      - name: Icône de l'artiste
+        run: npx --yes @capacitor/assets generate --android --assetPath resources
       - run: npx cap sync android
       - name: Clé de signature
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/release.jks
@@ -40,3 +41,9 @@ jobs:
           path: |
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/bundle/release/*.aab
+      - name: Publier le lien de téléchargement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/*.apk app.apk
+          gh release create "v${{ github.run_number }}" app.apk --title "Rajul Malik $VERSION_NAME (${{ github.run_number }})" --notes "Application Android" --latest
